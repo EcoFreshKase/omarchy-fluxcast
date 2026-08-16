@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "id": "syntaxboybe.fluxcast",
+  "name": "FluxCast",
+  "version": "1.0.0",
+  "author": "syntaxboybe",
+  "license": "MIT",
+  "description": "Cast your desktop screen to a Miracast smart TV from the Omarchy bar.",
+  "kinds": ["bar-widget"],
+  "entryPoints": { "barWidget": "Widget.qml" },
+  "barWidget": {
+    "displayName": "FluxCast",
+    "description": "Cast the screen to a Miracast TV",
+    "category": "Streaming",
+    "allowMultiple": false,
+    "defaultSection": "right",
+    "defaults": { "monitor": "eDP-1", "peer": "", "peerName": "" },
+    "schema": [
+      {
+        "key": "monitor",
+        "type": "string",
+        "label": "Monitor",
+        "description": "Monitor to cast (e.g. eDP-1)",
+        "defaultValue": "eDP-1"
+      }
+    ]
+  }
+}
