@@ -8,6 +8,9 @@ one popup — scan for your TV, click to start casting, click to stop.
 - [FluxCast](https://github.com/IlyaP358/fluxcast) — the Miracast/DLNA/Cast
   streaming tool (`fluxcast` must be on `PATH`). Install it with
   `yay -S fluxcast-git` (Arch) or from the upstream repo.
+- [`wf-recorder`](https://github.com/ammen99/wf-recorder) — Wayland screen
+  capture. Required on Hyprland/wlroots, otherwise the cast shows a black
+  screen with only the cursor. Install with `sudo pacman -S wf-recorder`.
 - A Miracast-capable TV. Put the TV into **Screen Share / Wireless Display**
   mode before scanning.
 
