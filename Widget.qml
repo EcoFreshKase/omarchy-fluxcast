@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
 import qs.Commons
@@ -150,13 +151,27 @@ BarWidget {
       anchors.fill: parent
       spacing: Style.space(10)
 
-      Text {
+      RowLayout {
         width: parent.width
-        text: "FluxCast"
-        color: card.fg
-        font.family: root.bar ? root.bar.fontFamily : "monospace"
-        font.pixelSize: Style.font.title
-        elide: Text.ElideRight
+        spacing: Style.space(8)
+
+        Text {
+          Layout.alignment: Qt.AlignVCenter
+          text: "\uDB81\uDD02" // md-television (U+F0502)
+          color: card.fg
+          font.family: root.bar ? root.bar.fontFamily : "monospace"
+          font.pixelSize: Style.font.title
+        }
+
+        Text {
+          Layout.fillWidth: true
+          Layout.alignment: Qt.AlignVCenter
+          text: "FluxCast"
+          color: card.fg
+          font.family: root.bar ? root.bar.fontFamily : "monospace"
+          font.pixelSize: Style.font.title
+          elide: Text.ElideRight
+        }
       }
 
       Text {
@@ -195,6 +210,7 @@ BarWidget {
       CastButton {
         width: parent.width
         visible: !root.casting && root.lastPeer !== ""
+        icon: "\uDB81\uDC50" // md-refresh (U+F0450)
         label: "Reconnect to " + root.lastPeerName
         onClicked: root.startCast(root.lastPeer, root.lastPeerName)
       }
@@ -203,6 +219,7 @@ BarWidget {
       CastButton {
         width: parent.width
         visible: !root.casting
+        icon: "\uDB80\uDF49" // md-magnify (U+F0349)
         label: root.scanning ? "Scanning…" : "Scan for TVs"
         onClicked: { if (!root.scanning) root.startScan() }
       }
@@ -227,6 +244,7 @@ BarWidget {
           CastButton {
             required property var modelData
             width: parent.width
+            icon: "\uDB81\uDD02" // md-television (U+F0502)
             label: (modelData.name ? modelData.name + "  ·  " : "") + modelData.mac
             onClicked: root.startCast(modelData.mac, modelData.name)
           }
@@ -249,6 +267,7 @@ BarWidget {
   // ----- shared button -----
   component CastButton: Rectangle {
     property string label: ""
+    property string icon: ""
     property bool accent: false
     signal clicked()
 
@@ -260,19 +279,33 @@ BarWidget {
     border.width: Style.spacing.hairline
     border.color: accent ? "transparent" : Style.normalBorderColor
 
-    Text {
-      id: btnText
+    RowLayout {
       anchors.fill: parent
       anchors.leftMargin: Style.space(12)
       anchors.rightMargin: Style.space(12)
       anchors.topMargin: Style.space(6)
       anchors.bottomMargin: Style.space(6)
-      verticalAlignment: Text.AlignVCenter
-      text: parent.label
-      color: card.fg
-      font.family: root.bar ? root.bar.fontFamily : "monospace"
-      font.pixelSize: Style.font.body
-      elide: Text.ElideRight
+      spacing: Style.space(8)
+
+      Text {
+        Layout.alignment: Qt.AlignVCenter
+        visible: parent.parent.icon !== ""
+        text: parent.parent.icon
+        color: card.fg
+        font.family: root.bar ? root.bar.fontFamily : "monospace"
+        font.pixelSize: Style.font.body
+      }
+
+      Text {
+        id: btnText
+        Layout.fillWidth: true
+        Layout.alignment: Qt.AlignVCenter
+        text: parent.parent.label
+        color: card.fg
+        font.family: root.bar ? root.bar.fontFamily : "monospace"
+        font.pixelSize: Style.font.body
+        elide: Text.ElideRight
+      }
     }
 
     HoverHandler {
