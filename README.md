@@ -31,13 +31,13 @@ The icon turns active (accent colored) while casting.
 The monitor to cast defaults to `eDP-1`. Change it per monitor name:
 
 ```sh
-omarchy bar set io.github.syntaxboybe.fluxcast monitor DP-1
+omarchy bar set syntaxboybe.fluxcast monitor DP-1
 ```
 
 ## Remove
 
 ```sh
-omarchy plugin remove io.github.syntaxboybe.fluxcast
+omarchy plugin remove syntaxboybe.fluxcast
 ```
 
 ## Notes
