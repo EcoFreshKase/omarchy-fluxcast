@@ -14,11 +14,22 @@ BarWidget {
   moduleName: "syntaxboybe.fluxcast"
 
   property bool casting: false
+  property bool streaming: false
   property bool scanning: false
   property string lastPeer: setting("peer", "")
   property string lastPeerName: setting("peerName", "")
   property string monitor: setting("monitor", "eDP-1")
   property var peers: []
+  property int elapsedSeconds: 0
+
+  function formatDuration(totalSeconds) {
+    var h = Math.floor(totalSeconds / 3600)
+    var m = Math.floor((totalSeconds % 3600) / 60)
+    var s = totalSeconds % 60
+    var mm = m < 10 ? "0" + m : String(m)
+    var ss = s < 10 ? "0" + s : String(s)
+    return (h > 0 ? h + ":" + mm : String(m)) + ":" + ss
+  }
 
   implicitWidth: button.implicitWidth
   implicitHeight: button.implicitHeight
@@ -67,15 +78,17 @@ BarWidget {
   }
 
   // ----- cast control -----
-  function startCast(peerMac, peerName) {
+  function startCast(peerMac, peerName, keepOpen) {
     if (!peerMac) return
     root.lastPeer = peerMac
     root.lastPeerName = peerName || peerMac
     root.persistPeer(peerMac, root.lastPeerName)
+    root.elapsedSeconds = 0
+    root.streaming = false
     castProc.command = ["fluxcast", "--protocol", "wfd", "--wfd-peer", peerMac, "--wfd-monitor", root.monitor]
     castProc.running = true
     root.casting = true
-    card.open = false
+    if (!keepOpen) card.open = false
   }
 
   function stopCast() {
@@ -105,7 +118,23 @@ BarWidget {
 
   Process {
     id: castProc
-    onExited: function(exitCode, exitStatus) { root.casting = false }
+    stdout: SplitParser {
+      onRead: function(data) {
+        if (String(data || "").indexOf("media stream started") !== -1) {
+          root.streaming = true
+          root.elapsedSeconds = 0
+        }
+      }
+    }
+    onExited: function(exitCode, exitStatus) { root.casting = false; root.streaming = false }
+  }
+
+  // elapsed cast time — starts once the TV accepts the stream
+  Timer {
+    interval: 1000
+    running: root.streaming
+    repeat: true
+    onTriggered: root.elapsedSeconds += 1
   }
 
   // ----- bar icon -----
@@ -191,15 +220,30 @@ BarWidget {
 
         Text {
           width: parent.width
-          text: "Casting to " + root.lastPeerName + "…"
-          color: root.bar ? root.bar.urgent : Color.urgent
+          text: root.streaming
+            ? "Casting to " + root.lastPeerName + "…"
+            : "Waiting for the TV to accept the cast…"
+          color: root.streaming
+            ? (root.bar ? root.bar.urgent : Color.urgent)
+            : card.dim
           font.family: root.bar ? root.bar.fontFamily : "monospace"
           font.pixelSize: Style.font.body
           wrapMode: Text.WordWrap
         }
 
+        Text {
+          width: parent.width
+          visible: root.streaming
+          text: root.formatDuration(root.elapsedSeconds)
+          color: card.fg
+          font.family: root.bar ? root.bar.fontFamily : "monospace"
+          font.pixelSize: Style.font.displayLarge
+          horizontalAlignment: Text.AlignHCenter
+        }
+
         CastButton {
           width: parent.width
+          icon: "\uDB81\uDCDB" // md-stop (U+F04DB)
           label: "Stop casting"
           accent: true
           onClicked: root.stopCast()
@@ -212,7 +256,7 @@ BarWidget {
         visible: !root.casting && root.lastPeer !== ""
         icon: "\uDB81\uDC50" // md-refresh (U+F0450)
         label: "Reconnect to " + root.lastPeerName
-        onClicked: root.startCast(root.lastPeer, root.lastPeerName)
+        onClicked: root.startCast(root.lastPeer, root.lastPeerName, true)
       }
 
       // scan action
