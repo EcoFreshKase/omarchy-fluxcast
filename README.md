@@ -3,6 +3,10 @@
 Cast your Linux desktop to a Miracast smart TV from the Omarchy bar. One icon,
 one popup — scan for your TV, click to start casting, click to stop.
 
+## Screenshot
+
+![FluxCast panel](screenshot.png)
+
 ## Requirements
 
 - [FluxCast](https://github.com/IlyaP358/fluxcast) — the Miracast/DLNA/Cast
