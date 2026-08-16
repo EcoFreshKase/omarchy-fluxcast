@@ -22,6 +22,16 @@ BarWidget {
   implicitWidth: button.implicitWidth
   implicitHeight: button.implicitHeight
 
+  // Panel lifecycle contract for shell routing:
+  // omarchy-shell shell summon/hide/toggle <id> maps to these.
+  readonly property bool opened: card.open
+  readonly property bool popoutSwitchClosing: false
+
+  function open() { card.open = true }
+  function close() { card.open = false }
+  function toggle() { card.open = !card.open }
+  function closeForPopoutSwitch() { card.open = false }
+
   // ----- persistence (remember the TV across sessions) -----
   function persistPeer(peer, name) {
     if (!root.bar || !root.bar.shell || typeof root.bar.shell.updateEntryInline !== "function") return
@@ -110,8 +120,18 @@ BarWidget {
     onPressed: function(b) {
       if (b === Qt.RightButton) root.quickToggle()
       else if (b === Qt.MiddleButton) root.startScan()
-      else card.open = !card.open
+      else root.toggle()
     }
+  }
+
+  IpcHandler {
+    target: "syntaxboybe.fluxcast"
+
+    function open(): void { root.open() }
+    function close(): void { root.close() }
+    function toggle(): void { root.toggle() }
+    function show(): void { root.open() }
+    function hide(): void { root.close() }
   }
 
   // ----- popup -----
