@@ -10,7 +10,7 @@ import qs.Ui
 
 BarWidget {
   id: root
-  moduleName: "syntaxboybe.fluxcast"
+  moduleName: "io.github.syntaxboybe.fluxcast"
 
   property bool casting: false
   property bool scanning: false

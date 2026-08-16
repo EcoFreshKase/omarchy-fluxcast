@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "id": "syntaxboybe.fluxcast",
+  "id": "io.github.syntaxboybe.fluxcast",
   "name": "FluxCast",
   "version": "1.0.0",
   "author": "syntaxboybe",
