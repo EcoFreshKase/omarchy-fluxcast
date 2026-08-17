@@ -5,7 +5,7 @@ one popup — scan for your TV, click to start casting, click to stop.
 
 ## Screenshot
 
-![FluxCast panel](screenshot.png)
+![FluxCast panel](preview.png)
 
 ## Requirements
 
