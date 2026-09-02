@@ -1,6 +1,6 @@
 # FluxCast
 
-Cast your Linux desktop to a Miracast smart TV from the Omarchy bar. One icon, one popup — scan for your TV, click to start casting, click to stop. Includes live screencast duration timer and automatic update notifier.
+Cast your Linux desktop to a Miracast smart TV from the Omarchy bar. One icon, one popup — scan for your TV, click to start casting, click to stop. Includes live screencast duration timer.
 
 ## Screenshot
 
@@ -13,14 +13,6 @@ Cast your Linux desktop to a Miracast smart TV from the Omarchy bar. One icon, o
 - A Miracast-capable TV. Put the TV into **Screen Share / Wireless Display** mode before scanning.
 
 ## Install
-
-### One-line Auto Install (Recommended)
-
-```sh
-curl -fsSL https://raw.githubusercontent.com/syntaxboybe/omarchy-fluxcast/main/install.sh | bash
-```
-
-### Manual Install
 
 ```sh
 omarchy plugin add https://github.com/syntaxboybe/omarchy-fluxcast --enable

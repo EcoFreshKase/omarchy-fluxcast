@@ -16,7 +16,7 @@ _No response_
 
 ### Maintainer notes
 
-Requires `fluxcast` (`yay -S fluxcast-git`) and `wf-recorder` (`sudo pacman -S wf-recorder`). Casts Wayland screen to Miracast smart TVs via `fluxcast` CLI. Includes live screencast duration timer and automatic update notifier.
+Requires `fluxcast` (`yay -S fluxcast-git`) and `wf-recorder` (`sudo pacman -S wf-recorder`). Casts Wayland screen to Miracast smart TVs via `fluxcast` CLI. Includes live screencast duration timer.
 
 ### Submission checklist
 
