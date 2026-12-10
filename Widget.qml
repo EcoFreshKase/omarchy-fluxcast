@@ -43,11 +43,122 @@ BarWidget {
     { value: "portal", label: "Portal" },
     { value: "wf-recorder", label: "wf-recorder" }
   ]
-  readonly property var resolutionChoices: [
-    { value: "", label: "Native" },
-    { value: "1280x720", label: "720p" },
-    { value: "1920x1080", label: "1080p" }
+  // ----- per-TV modes -----
+  // tvs: { "<mac>": { name, modes: ["1920x1080p30", ...], failed: [...], mode: "" } }
+  // `modes` is what the TV reported in its last session, limited to what
+  // fluxcast can send; `failed` are modes the TV did not play; `mode` is the
+  // user's pick for that TV ("" = let fluxcast choose).
+  property var tvs: setting("tvs", ({}))
+  readonly property int maxTvs: 20
+  readonly property int healthySeconds: 120
+
+  // WFD mode bits fluxcast can send (wfd/constants.py), best last.
+  readonly property var knownModes: [
+    { id: "1280x720p30",  table: "cea",  bit: 0x00000020 },
+    { id: "1280x720p60",  table: "cea",  bit: 0x00000040 },
+    { id: "1920x1080p30", table: "cea",  bit: 0x00000080 },
+    { id: "1920x1080p60", table: "cea",  bit: 0x00000100 },
+    { id: "1920x1200p30", table: "vesa", bit: 0x10000000 },
+    { id: "1920x1200p60", table: "vesa", bit: 0x20000000 }
   ]
+
+  // what the current session saw
+  property string sessionPeer: ""
+  property string sessionMode: ""
+  property var sessionModes: []
+  property bool sessionNegotiated: false
+
+  readonly property var currentTv: tvEntry(root.lastPeer)
+  readonly property string currentTvMode: tvModeFor(root.lastPeer)
+  readonly property var resolutionChoices: {
+    var tv = root.currentTv
+    var list = [{ value: "", label: "Auto", failed: false }]
+    var modes = tv && tv.modes ? tv.modes : []
+    var failed = tv && tv.failed ? tv.failed : []
+    for (var i = 0; i < modes.length; i++)
+      list.push({ value: modes[i], label: root.modeLabel(modes[i]), failed: failed.indexOf(modes[i]) !== -1 })
+    return list
+  }
+
+  function modeLabel(mode) {
+    var m = String(mode || "").match(/^(\d+)x(\d+)p(\d+)$/)
+    return m ? m[2] + "p" + m[3] : String(mode || "")
+  }
+
+  function isKnownMode(mode) {
+    for (var i = 0; i < root.knownModes.length; i++) if (root.knownModes[i].id === mode) return true
+    return false
+  }
+
+  function tvEntry(mac) {
+    return mac && root.tvs && root.tvs[mac] ? root.tvs[mac] : null
+  }
+
+  // the TV's own pick, else the old global outputRes ("1920x1080" -> p30)
+  function tvModeFor(mac) {
+    var tv = tvEntry(mac)
+    if (tv && typeof tv.mode === "string") return tv.mode
+    var legacy = String(root.outputRes || "").match(/^(\d+)x(\d+)$/)
+    return legacy ? legacy[1] + "x" + legacy[2] + "p30" : ""
+  }
+
+  // copy-on-write update of one TV, so bindings on `tvs` refresh
+  function updateTv(mac, change) {
+    if (!mac) return
+    var next = JSON.parse(JSON.stringify(root.tvs || {}))
+    var tv = next[mac] || { name: "", modes: [], failed: [] }
+    change(tv)
+    tv.name = String(tv.name || "").slice(0, 80)
+    tv.modes = (tv.modes || []).filter(root.isKnownMode)
+    tv.failed = (tv.failed || []).filter(root.isKnownMode)
+    next[mac] = tv
+    var macs = Object.keys(next)
+    if (macs.length > root.maxTvs) {
+      for (var i = 0; i < macs.length && Object.keys(next).length > root.maxTvs; i++)
+        if (macs[i] !== mac) delete next[macs[i]]
+    }
+    root.tvs = next
+    root.persist()
+  }
+
+  // "wfd_video_formats: 40 00 01 10 000194FF 155575DF ... , 02 10 000194FF 155575DF ..."
+  // Each comma-separated entry carries CEA, VESA and HH masks as the first
+  // three 8-digit hex fields; a TV can list several profiles, so OR them.
+  function parseSinkModes(text) {
+    var cea = 0, vesa = 0
+    var entries = text.slice(text.indexOf(":") + 1).split(",")
+    for (var i = 0; i < entries.length; i++) {
+      var masks = entries[i].trim().split(/\s+/).filter(function(t) { return /^[0-9A-Fa-f]{8}$/.test(t) })
+      if (masks.length < 2) continue
+      cea |= parseInt(masks[0], 16)
+      vesa |= parseInt(masks[1], 16)
+    }
+    var modes = []
+    for (var j = 0; j < root.knownModes.length; j++) {
+      var k = root.knownModes[j]
+      if (((k.table === "vesa" ? vesa : cea) & k.bit) !== 0) modes.push(k.id)
+    }
+    return modes
+  }
+
+  function markMode(mac, mode, failed) {
+    if (!mac || !root.isKnownMode(mode)) return
+    var tv = tvEntry(mac)
+    var already = tv && tv.failed && tv.failed.indexOf(mode) !== -1
+    if (already === failed) return
+    root.updateTv(mac, function(t) {
+      t.failed = (t.failed || []).filter(function(m) { return m !== mode })
+      if (failed) t.failed.push(mode)
+    })
+  }
+
+  function setTvMode(value) {
+    if (!root.lastPeer) return
+    root.updateTv(root.lastPeer, function(t) {
+      t.mode = value
+      if (!t.name) t.name = root.lastPeerName
+    })
+  }
 
   function formatDuration(totalSeconds) {
     var h = Math.floor(totalSeconds / 3600)
@@ -81,6 +192,7 @@ BarWidget {
     entry.peerName = root.lastPeerName
     entry.captureBackend = root.captureBackend
     entry.outputRes = root.outputRes
+    entry.tvs = root.tvs
     root.bar.shell.updateEntryInline(root.moduleName, entry)
   }
 
@@ -92,11 +204,6 @@ BarWidget {
 
   function setCaptureBackend(value) {
     root.captureBackend = value
-    root.persist()
-  }
-
-  function setOutputRes(value) {
-    root.outputRes = value
     root.persist()
   }
 
@@ -124,15 +231,45 @@ BarWidget {
       root.elapsedSeconds = 0
       return
     }
+    // The TV's own mode list comes before negotiation; after it, the same
+    // key carries the single mode fluxcast picked, which is not the TV's list.
+    if (!root.sessionNegotiated && /wfd_video_formats:\s*[0-9A-Fa-f]{2}\s/.test(text)) {
+      var reported = root.parseSinkModes(text)
+      if (reported.length > 0) root.sessionModes = reported
+      return
+    }
+    var negotiated = text.match(/Negotiated media mode:\s*(\S+)/)
+    if (negotiated) {
+      root.sessionNegotiated = true
+      root.sessionMode = negotiated[1]
+      var modes = root.sessionModes
+      var name = root.lastPeerName
+      if (modes.length > 0)
+        root.updateTv(root.sessionPeer, function(t) { t.modes = modes; if (!t.name) t.name = name })
+      return
+    }
     // fluxcast marks real failures "ERROR:"; "Warning:" lines are routine.
     // ffmpeg and Python failures come through stderr unprefixed.
     if (/\bERROR\b/.test(text)
         || /Traceback \(most recent call last\)/.test(text)
         || /Error opening (input|output)|Error parsing options|Invalid argument/.test(text)) {
       root.setError(text.trim())
-    } else if (/TV disconnected from/.test(text) && !root.streaming && !root.stopRequested) {
-      root.setError("The TV disconnected before the video started.")
+    } else if (/TV disconnected from/.test(text) && !root.stopRequested) {
+      if (!root.streaming)
+        root.modeFailed("The TV disconnected before the video started.")
+      else if (root.elapsedSeconds < root.healthySeconds)
+        root.modeFailed("The TV ended the cast after " + root.elapsedSeconds + " s.")
     }
+  }
+
+  // The TV gave up on this session: remember the mode as failed for it.
+  function modeFailed(message) {
+    var mode = root.sessionMode
+    if (root.isKnownMode(mode)) {
+      root.markMode(root.sessionPeer, mode, true)
+      message += " It may not play " + root.modeLabel(mode) + ": pick another resolution under the gear button."
+    }
+    root.setError(message)
   }
 
   // ----- scan -----
@@ -166,9 +303,14 @@ BarWidget {
     root.streaming = false
     root.stopRequested = false
     root.resetDiagnostics()
+    root.sessionPeer = peerMac
+    root.sessionMode = ""
+    root.sessionModes = []
+    root.sessionNegotiated = false
     var cmd = ["fluxcast", "--protocol", "wfd", "--wfd-peer", peerMac, "--wfd-monitor", root.monitor]
     if (root.captureBackend && root.captureBackend !== "auto") cmd.push("--wfd-capture-backend", root.captureBackend)
-    if (root.outputRes) cmd.push("--output-res", root.outputRes)
+    var mode = String(root.tvModeFor(peerMac)).match(/^(\d+)x(\d+)p(\d+)$/)
+    if (mode) cmd.push("--output-res", mode[1] + "x" + mode[2], "--fps", mode[3])
     root.addLog("$ " + cmd.join(" "))
     castProc.command = cmd
     castProc.running = true
@@ -230,14 +372,18 @@ BarWidget {
     interval: 1000
     running: root.streaming
     repeat: true
-    onTriggered: root.elapsedSeconds += 1
+    onTriggered: {
+      root.elapsedSeconds += 1
+      // a cast that runs this long shows the mode works on this TV
+      if (root.elapsedSeconds === root.healthySeconds) root.markMode(root.sessionPeer, root.sessionMode, false)
+    }
   }
 
   // a cast that never gets to "media stream started" is a failure too
   Timer {
     interval: root.startTimeoutSeconds * 1000
     running: root.casting && !root.streaming && !root.hasError
-    onTriggered: root.setError("The TV has not started playing after " + root.startTimeoutSeconds + " seconds.")
+    onTriggered: root.modeFailed("The TV has not started playing after " + root.startTimeoutSeconds + " seconds.")
   }
 
   // copies the log as argv (no shell), so log text is never interpreted
@@ -484,11 +630,30 @@ BarWidget {
               onPicked: function(value) { root.setCaptureBackend(value) }
             }
 
-            SectionLabel { text: "RESOLUTION" }
+            SectionLabel {
+              text: root.lastPeer ? "RESOLUTION FOR " + (root.lastPeerName || root.lastPeer).toUpperCase() : "RESOLUTION"
+              elide: Text.ElideRight
+            }
             ChoiceRow {
+              visible: root.lastPeer !== ""
               choices: root.resolutionChoices
-              current: root.outputRes
-              onPicked: function(value) { root.setOutputRes(value) }
+              current: root.currentTvMode
+              onPicked: function(value) { root.setTvMode(value) }
+            }
+            Text {
+              width: parent.width
+              textFormat: Text.PlainText
+              text: !root.lastPeer
+                ? "Scan and connect to a TV to see the resolutions it supports."
+                : (!root.currentTv || !root.currentTv.modes || root.currentTv.modes.length === 0)
+                  ? "Connect once to see what this TV supports. Until then, fluxcast picks."
+                  : (root.currentTv.failed && root.currentTv.failed.length > 0)
+                    ? "Reported by the TV. ⚠ = the TV did not play it last time."
+                    : "Reported by the TV. Auto lets fluxcast pick."
+              color: card.dim
+              font.family: root.bar ? root.bar.fontFamily : "monospace"
+              font.pixelSize: Style.font.caption - 1
+              wrapMode: Text.WordWrap
             }
 
             Text {
@@ -677,15 +842,18 @@ BarWidget {
     font.letterSpacing: 1.1
   }
 
-  // a row of mutually exclusive choices; emits picked(value)
-  component ChoiceRow: RowLayout {
+  // a grid of mutually exclusive choices, three per row; emits picked(value).
+  // A choice with `failed: true` gets a warning mark and a red border.
+  component ChoiceRow: GridLayout {
     id: choiceRow
     property var choices: []
     property string current: ""
     signal picked(string value)
 
     width: parent ? parent.width : implicitWidth
-    spacing: Style.space(6)
+    columns: 3
+    columnSpacing: Style.space(6)
+    rowSpacing: Style.space(6)
 
     Repeater {
       model: choiceRow.choices
@@ -694,12 +862,15 @@ BarWidget {
         required property var modelData
         readonly property bool selected: modelData.value === choiceRow.current
 
+        readonly property bool failed: modelData.failed === true
+
         Layout.fillWidth: true
+        Layout.preferredWidth: 1 // equal columns regardless of label length
         implicitHeight: Math.max(30, choiceText.implicitHeight + Style.space(10))
         radius: Style.cornerRadius
         color: selected ? Qt.rgba(0.23, 0.51, 0.96, 0.18) : (choiceHover.hovered ? Style.hoverFill : "transparent")
         border.width: 1
-        border.color: selected ? "#3b82f6" : Style.normalBorderColor
+        border.color: failed ? card.errorColor : (selected ? "#3b82f6" : Style.normalBorderColor)
 
         Text {
           id: choiceText
@@ -707,8 +878,8 @@ BarWidget {
           width: parent.width - Style.space(8)
           horizontalAlignment: Text.AlignHCenter
           textFormat: Text.PlainText
-          text: modelData.label
-          color: card.fg
+          text: (failed ? "⚠ " : "") + modelData.label
+          color: failed ? card.errorColor : card.fg
           font.family: root.bar ? root.bar.fontFamily : "monospace"
           font.pixelSize: Style.font.caption
           font.bold: selected
