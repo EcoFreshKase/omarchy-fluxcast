@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "id": "syntaxboybe.fluxcast",
+  "id": "alex.fluxcast",
   "name": "FluxCast",
   "version": "1.0.0",
-  "author": "syntaxboybe",
+  "author": "alex",
   "license": "MIT",
   "description": "Cast your desktop screen to a Miracast smart TV from the Omarchy bar.",
   "kinds": [

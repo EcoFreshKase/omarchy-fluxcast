@@ -1,5 +1,7 @@
 # FluxCast
 
+> Fork of [syntaxboybe/omarchy-fluxcast](https://github.com/syntaxboybe/omarchy-fluxcast) with a settings page (capture method, resolution) and an error indicator.
+
 Cast your Linux desktop to a Miracast smart TV from the Omarchy bar. One icon, one popup — scan for your TV, click to start casting, click to stop. Includes live screencast duration timer.
 
 ## Screenshot
@@ -15,7 +17,7 @@ Cast your Linux desktop to a Miracast smart TV from the Omarchy bar. One icon, o
 ## Install
 
 ```sh
-omarchy plugin add https://github.com/syntaxboybe/omarchy-fluxcast --enable
+omarchy plugin add https://github.com/EcoFreshKase/omarchy-fluxcast --enable
 ```
 
 ## Usage
@@ -32,13 +34,13 @@ The bar icon displays live casting duration (`📺 04:12`) while streaming.
 The monitor to cast defaults to `eDP-1`. Change it per monitor name:
 
 ```sh
-omarchy bar set syntaxboybe.fluxcast monitor DP-1
+omarchy bar set alex.fluxcast monitor DP-1
 ```
 
 ## Remove
 
 ```sh
-omarchy plugin remove syntaxboybe.fluxcast
+omarchy plugin remove alex.fluxcast
 ```
 
 ## License

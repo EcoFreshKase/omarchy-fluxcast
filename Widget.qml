@@ -11,7 +11,7 @@ import qs.Ui
 
 BarWidget {
   id: root
-  moduleName: "syntaxboybe.fluxcast"
+  moduleName: "alex.fluxcast"
 
   property bool casting: false
   property bool streaming: false
@@ -274,7 +274,7 @@ BarWidget {
   }
 
   IpcHandler {
-    target: "syntaxboybe.fluxcast"
+    target: "alex.fluxcast"
 
     function open(): void { root.open() }
     function close(): void { root.close() }
