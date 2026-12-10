@@ -6,15 +6,25 @@
   "author": "syntaxboybe",
   "license": "MIT",
   "description": "Cast your desktop screen to a Miracast smart TV from the Omarchy bar.",
-  "kinds": ["bar-widget"],
-  "entryPoints": { "barWidget": "Widget.qml" },
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "Widget.qml"
+  },
   "barWidget": {
     "displayName": "FluxCast",
     "description": "Cast the screen to a Miracast TV",
     "category": "Streaming",
     "allowMultiple": false,
     "defaultSection": "right",
-    "defaults": { "monitor": "eDP-1", "peer": "", "peerName": "" },
+    "defaults": {
+      "monitor": "eDP-1",
+      "peer": "",
+      "peerName": "",
+      "captureBackend": "auto",
+      "outputRes": ""
+    },
     "schema": [
       {
         "key": "monitor",
@@ -22,6 +32,20 @@
         "label": "Monitor",
         "description": "Monitor to cast (e.g. eDP-1)",
         "defaultValue": "eDP-1"
+      },
+      {
+        "key": "captureBackend",
+        "type": "string",
+        "label": "Capture backend",
+        "description": "fluxcast --wfd-capture-backend: auto, portal, wf-recorder, x11grab or gst-x11",
+        "defaultValue": "auto"
+      },
+      {
+        "key": "outputRes",
+        "type": "string",
+        "label": "Output resolution",
+        "description": "Scale the stream to WxH, e.g. 1920x1080 (empty: native)",
+        "defaultValue": ""
       }
     ]
   }

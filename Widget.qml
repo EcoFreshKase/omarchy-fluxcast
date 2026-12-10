@@ -19,6 +19,8 @@ BarWidget {
   property string lastPeer: setting("peer", "")
   property string lastPeerName: setting("peerName", "")
   property string monitor: setting("monitor", "eDP-1")
+  property string captureBackend: setting("captureBackend", "auto")
+  property string outputRes: setting("outputRes", "")
   property var peers: []
   property int elapsedSeconds: 0
   property string currentVersion: "1.0.0"
@@ -87,7 +89,10 @@ BarWidget {
     root.persistPeer(peerMac, root.lastPeerName)
     root.elapsedSeconds = 0
     root.streaming = false
-    castProc.command = ["fluxcast", "--protocol", "wfd", "--wfd-peer", peerMac, "--wfd-monitor", root.monitor]
+    var cmd = ["fluxcast", "--protocol", "wfd", "--wfd-peer", peerMac, "--wfd-monitor", root.monitor]
+    if (root.captureBackend && root.captureBackend !== "auto") cmd.push("--wfd-capture-backend", root.captureBackend)
+    if (root.outputRes) cmd.push("--output-res", root.outputRes)
+    castProc.command = cmd
     castProc.running = true
     root.casting = true
     if (!keepOpen) card.open = false
